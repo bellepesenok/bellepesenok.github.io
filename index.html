@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Китайские иероглифы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1a202c;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .card {
+            background-color: #fff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2rem;
+            text-align: center;
+        }
+        .option-button {
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .option-button:hover:not(.disabled) {
+            transform: translateY(-2px);
+            background-color: #e2e8f0;
+        }
+        .option-button.correct {
+            background-color: #48bb78;
+            color: white;
+            border-color: #48bb78;
+        }
+        .option-button.incorrect {
+            background-color: #f56565;
+            color: white;
+            border-color: #f56565;
+        }
+        .option-button.disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .btn {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="container">
+        <!-- Main game container -->
+        <div id="game-container" class="card hidden">
+            <h1 class="text-3xl sm:text-4xl font-bold text-center mb-8">
+                Проверьте свои знания!
+            </h1>
+            <div class="flex justify-between items-center mb-6 text-xl font-medium">
+                <div id="score" class="text-gray-600">Счет: 0</div>
+                <div id="status-message" class="text-gray-700"></div>
+            </div>
+
+            <!-- Character display -->
+            <div class="mb-8">
+                <p class="text-9xl font-bold text-gray-800" id="character-display">中</p>
+            </div>
+
+            <!-- Pinyin options -->
+            <div class="mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-gray-700">Выберите пиньинь:</h3>
+                <div id="pinyin-options" class="grid grid-cols-2 gap-4">
+                    <!-- Pinyin buttons will be generated here -->
+                </div>
+            </div>
+
+            <!-- Translation options -->
+            <div class="mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-gray-700">Выберите перевод:</h3>
+                <div id="translation-options" class="grid grid-cols-2 gap-4">
+                    <!-- Translation buttons will be generated here -->
+                </div>
+            </div>
+
+            <button id="next-button" class="btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-full disabled:opacity-50 disabled:cursor-not-allowed hidden">
+                Следующий
+            </button>
+        </div>
+
+        <!-- Start screen -->
+        <div id="start-screen" class="card">
+            <h1 class="text-4xl sm:text-5xl font-bold mb-4 text-gray-800">
+                Игра "Иероглифы"
+            </h1>
+            <p class="text-lg text-gray-600 mb-8">
+                Сопоставьте иероглиф с его правильным пиньинем и переводом.
+            </p>
+            <button id="start-button" class="btn bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-8 rounded-full">
+                Начать игру
+            </button>
+        </div>
+
+        <!-- End screen -->
+        <div id="end-screen" class="card hidden">
+            <h1 class="text-4xl sm:text-5xl font-bold mb-4 text-gray-800">
+                Игра окончена!
+            </h1>
+            <p id="final-score" class="text-2xl font-semibold text-gray-700 mb-8">
+                Ваш итоговый счет: 0
+            </p>
+            <button id="restart-button" class="btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-8 rounded-full">
+                Играть снова
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Data based on Kangxi radicals list and other sources, including alternative characters
+        const radicals = [
+            { chars: ['一'], pinyin: 'yī', translation: 'один' },
+            { chars: ['二'], pinyin: 'èr', translation: 'два' },
+            { chars: ['人', '亻'], pinyin: 'rén', translation: 'человек' },
+            { chars: ['儿', '兒'], pinyin: 'ér', translation: 'ребенок' },
+            { chars: ['入'], pinyin: 'rù', translation: 'входить' },
+            { chars: ['八'], pinyin: 'bā', translation: 'восемь' },
+            { chars: ['冂'], pinyin: 'jiōng', translation: 'границы' },
+            { chars: ['冖'], pinyin: 'mì', translation: 'крышка' },
+            { chars: ['冫'], pinyin: 'bīng', translation: 'лед' },
+            { chars: ['几'], pinyin: 'jī', translation: 'столик' },
+            { chars: ['凵'], pinyin: 'kǎn', translation: 'яма' },
+            { chars: ['刀'], pinyin: 'dāo', translation: 'нож' },
+            { chars: ['力'], pinyin: 'lì', translation: 'сила' },
+            { chars: ['又'], pinyin: 'yòu', translation: 'правая рука' },
+            { chars: ['口'], pinyin: 'kǒu', translation: 'рот' },
+            { chars: ['土'], pinyin: 'tǔ', translation: 'земля' },
+            { chars: ['士'], pinyin: 'shì', translation: 'воин' },
+            { chars: ['夕'], pinyin: 'xī', translation: 'вечер' },
+            { chars: ['大'], pinyin: 'dà', translation: 'большой' },
+            { chars: ['女'], pinyin: 'nǚ', translation: 'женщина' },
+            { chars: ['子'], pinyin: 'zǐ', translation: 'ребенок' },
+            { chars: ['寸'], pinyin: 'cùn', translation: 'вершок' },
+            { chars: ['小', '⺌', '⺍'], pinyin: 'xiǎo', translation: 'маленький' },
+            { chars: ['工'], pinyin: 'gōng', translation: 'работа' },
+            { chars: ['巾'], pinyin: 'jīn', translation: 'полотенце' },
+            { chars: ['干'], pinyin: 'gān', translation: 'щит' },
+            { chars: ['幺'], pinyin: 'yāo', translation: 'незрелый' },
+            { chars: ['广'], pinyin: 'yǎn', translation: 'навес' },
+            { chars: ['廾'], pinyin: 'gǒng', translation: 'соединить руки' },
+            { chars: ['弋'], pinyin: 'yì', translation: 'стрелять из лука' },
+            { chars: ['弓'], pinyin: 'gōng', translation: 'лук' },
+            { chars: ['彑'], pinyin: 'jì', translation: 'свинья' },
+            { chars: ['彡'], pinyin: 'shān', translation: 'волосы' },
+            { chars: ['彳'], pinyin: 'chì', translation: 'шаг' },
+            { chars: ['心', '忄'], pinyin: 'xīn', translation: 'сердце' },
+            { chars: ['戈'], pinyin: 'gē', translation: 'копьё' },
+            { chars: ['户'], pinyin: 'hù', translation: 'дверь' },
+            { chars: ['手', '扌'], pinyin: 'shǒu', translation: 'рука' },
+            { chars: ['支'], pinyin: 'zhī', translation: 'ветка' },
+            { chars: ['攵'], pinyin: 'pū', translation: 'бить' },
+            { chars: ['文'], pinyin: 'wén', translation: 'письменность' },
+            { chars: ['斗'], pinyin: 'dǒu', translation: 'ковш' },
+            { chars: ['斤'], pinyin: 'jīn', translation: 'топор' },
+            { chars: ['方'], pinyin: 'fāng', translation: 'сторона' },
+            { chars: ['无'], pinyin: 'wú', translation: 'не иметь' },
+            { chars: ['日'], pinyin: 'rì', translation: 'солнце' },
+            { chars: ['曰'], pinyin: 'yuē', translation: 'говорить' },
+            { chars: ['月'], pinyin: 'yuè', translation: 'луна' },
+            { chars: ['木'], pinyin: 'mù', translation: 'дерево' },
+            { chars: ['欠'], pinyin: 'qiàn', translation: 'зевать' },
+            { chars: ['止'], pinyin: 'zhǐ', translation: 'останавливаться' },
+            { chars: ['歹'], pinyin: 'dǎi', translation: 'плохой' },
+            { chars: ['殳'], pinyin: 'shū', translation: 'копьё' },
+            { chars: ['比'], pinyin: 'bǐ', translation: 'сравнивать' },
+            { chars: ['毛'], pinyin: 'máo', translation: 'шерсть' },
+            { chars: ['氏'], pinyin: 'shì', translation: 'клан' },
+            { chars: ['气'], pinyin: 'qì', translation: 'воздух' },
+            { chars: ['水', '氵', '氺'], pinyin: 'shuǐ', translation: 'вода' },
+            { chars: ['火', '灬'], pinyin: 'huǒ', translation: 'огонь' },
+            { chars: ['爪', '爫'], pinyin: 'zhǎo', translation: 'коготь' },
+            { chars: ['父'], pinyin: 'fù', translation: 'отец' },
+            { chars: ['爿'], pinyin: 'qiáng', translation: 'часть' },
+            { chars: ['片'], pinyin: 'piàn', translation: 'ломтик' },
+            { chars: ['牙'], pinyin: 'yá', translation: 'зуб' },
+            { chars: ['牛', '牜'], pinyin: 'niú', translation: 'бык' },
+            { chars: ['犬', '犭'], pinyin: 'quǎn', translation: 'собака' },
+            { chars: ['玄'], pinyin: 'xuán', translation: 'таинственный' },
+            { chars: ['玉', '王'], pinyin: 'yù', translation: 'нефрит' },
+            { chars: ['瓜'], pinyin: 'guā', translation: 'тыква' },
+            { chars: ['瓦'], pinyin: 'wǎ', translation: 'черепица' },
+            { chars: ['甘'], pinyin: 'gān', translation: 'сладкий' },
+            { chars: ['生'], pinyin: 'shēng', translation: 'рождаться' },
+            { chars: ['用'], pinyin: 'yòng', translation: 'использовать' },
+            { chars: ['田'], pinyin: 'tián', translation: 'поле' },
+            { chars: ['疒'], pinyin: 'nè', translation: 'болезнь' },
+            { chars: ['癶'], pinyin: 'bō', translation: 'две ступни' },
+            { chars: ['白'], pinyin: 'bái', translation: 'белый' },
+            { chars: ['皮'], pinyin: 'pí', translation: 'кожа' },
+            { chars: ['皿'], pinyin: 'mǐn', translation: 'чаша' },
+            { chars: ['目'], pinyin: 'mù', translation: 'глаз' },
+            { chars: ['矛'], pinyin: 'máo', translation: 'копьё' },
+            { chars: ['矢'], pinyin: 'shǐ', translation: 'стрела' },
+            { chars: ['石'], pinyin: 'shí', translation: 'камень' },
+            { chars: ['示', '礻'], pinyin: 'shì', translation: 'показывать' },
+            { chars: ['禾'], pinyin: 'hé', translation: 'колос' },
+            { chars: ['穴'], pinyin: 'xué', translation: 'пещера' },
+            { chars: ['立'], pinyin: 'lì', translation: 'стоять' },
+            { chars: ['竹', '⺮'], pinyin: 'zhú', translation: 'бамбук' },
+            { chars: ['米'], pinyin: 'mǐ', translation: 'рис' },
+            { chars: ['缶'], pinyin: 'fǒu', translation: 'керамика' },
+            { chars: ['网', '罒'], pinyin: 'wǎng', translation: 'сеть' },
+            { chars: ['羊'], pinyin: 'yáng', translation: 'овца' },
+            { chars: ['羽'], pinyin: 'yǔ', translation: 'перо' },
+            { chars: ['老'], pinyin: 'lǎo', translation: 'старый' },
+            { chars: ['而'], pinyin: 'ér', translation: 'и, но' },
+            { chars: ['耳'], pinyin: 'ěr', translation: 'ухо' },
+            { chars: ['聿'], pinyin: 'yù', translation: 'кисть' },
+            { chars: ['肉'], pinyin: 'ròu', translation: 'мясо' },
+            { chars: ['臣'], pinyin: 'chén', translation: 'слуга' },
+            { chars: ['自'], pinyin: 'zì', translation: 'сам' },
+            { chars: ['至'], pinyin: 'zhì', translation: 'достигать' },
+            { chars: ['臼'], pinyin: 'jiù', translation: 'ступка' },
+            { chars: ['舌'], pinyin: 'shé', translation: 'язык' },
+            { chars: ['舟'], pinyin: 'zhōu', translation: 'лодка' },
+            { chars: ['艮'], pinyin: 'gěn', translation: 'остановка' },
+            { chars: ['色'], pinyin: 'sè', translation: 'цвет' },
+            { chars: ['艹'], pinyin: 'cǎo', translation: 'трава' },
+            { chars: ['虍'], pinyin: 'hū', translation: 'тигр' },
+            { chars: ['虫'], pinyin: 'chóng', translation: 'насекомое' },
+            { chars: ['血'], pinyin: 'xuè', translation: 'кровь' },
+            { chars: ['行'], pinyin: 'xíng', translation: 'идти' },
+            { chars: ['衣', '衤'], pinyin: 'yī', translation: 'одежда' },
+            { chars: ['见'], pinyin: 'jiàn', translation: 'видеть' },
+            { chars: ['角'], pinyin: 'jiǎo', translation: 'рог' },
+            { chars: ['言', '讠'], pinyin: 'yán', translation: 'говорить' },
+            { chars: ['谷'], pinyin: 'gǔ', translation: 'долина' },
+            { chars: ['豆'], pinyin: 'dòu', translation: 'боб' },
+            { chars: ['豕'], pinyin: 'shǐ', translation: 'свинья' },
+            { chars: ['贝'], pinyin: 'bèi', translation: 'раковина' },
+            { chars: ['赤'], pinyin: 'chì', translation: 'красный' },
+            { chars: ['走'], pinyin: 'zǒu', translation: 'уходить' },
+            { chars: ['足', '⻊'], pinyin: 'zú', translation: 'нога' },
+            { chars: ['身'], pinyin: 'shēn', translation: 'тело' },
+            { chars: ['車', '车'], pinyin: 'chē', translation: 'машина' },
+            { chars: ['辛'], pinyin: 'xīn', translation: 'горький' },
+            { chars: ['辰'], pinyin: 'chén', translation: 'утро' },
+            { chars: ['辶'], pinyin: 'chuò', translation: 'движение,идти быстро' },
+            { chars: ['阝'], pinyin: 'yì', translation: 'город' },
+            { chars: ['酉'], pinyin: 'yǒu', translation: 'вино' },
+            { chars: ['釆'], pinyin: 'biàn', translation: 'различать' },
+            { chars: ['里'], pinyin: 'lǐ', translation: 'внутри' },
+            { chars: ['金', '釒'], pinyin: 'jīn', translation: 'золото' },
+            { chars: ['长'], pinyin: 'cháng', translation: 'длинный' },
+            { chars: ['门'], pinyin: 'mén', translation: 'дверь' },
+            { chars: ['阜', '阝'], pinyin: 'fù', translation: 'холм' },
+            { chars: ['隶'], pinyin: 'lì', translation: 'раб' },
+            { chars: ['隹'], pinyin: 'zhuī', translation: 'короткохвостая птица' },
+            { chars: ['雨'], pinyin: 'yǔ', translation: 'дождь' },
+            { chars: ['青'], pinyin: 'qīng', translation: 'синий' },
+            { chars: ['非'], pinyin: 'fēi', translation: 'не' },
+            { chars: ['面'], pinyin: 'miàn', translation: 'лицо' },
+            { chars: ['革'], pinyin: 'gé', translation: 'кожа' },
+            { chars: ['音'], pinyin: 'yīn', translation: 'звук' },
+            { chars: ['页'], pinyin: 'yè', translation: 'страница' },
+            { chars: ['風', '风'], pinyin: 'fēng', translation: 'ветер' },
+            { chars: ['飞'], pinyin: 'fēi', translation: 'летать' },
+            { chars: ['食', '飠', '饣'], pinyin: 'shí', translation: 'еда' },
+            { chars: ['首'], pinyin: 'shǒu', translation: 'голова' },
+            { chars: ['香'], pinyin: 'xiāng', translation: 'аромат' },
+            { chars: ['马'], pinyin: 'mǎ', translation: 'лошадь' },
+            { chars: ['骨'], pinyin: 'gǔ', translation: 'кость' },
+            { chars: ['高'], pinyin: 'gāo', translation: 'высокий' },
+            { chars: ['鬼'], pinyin: 'guǐ', translation: 'призрак' },
+            { chars: ['鱼'], pinyin: 'yú', translation: 'рыба' },
+            { chars: ['鸟'], pinyin: 'niǎo', translation: 'птица' },
+            { chars: ['鹿'], pinyin: 'lù', translation: 'олень' },
+            { chars: ['麦'], pinyin: 'mài', translation: 'пшеница' },
+            { chars: ['麻'], pinyin: 'má', translation: 'конопля' },
+            { chars: ['黄'], pinyin: 'huáng', translation: 'желтый' },
+            { chars: ['黑'], pinyin: 'hēi', translation: 'черный' },
+            { chars: ['鼓'], pinyin: 'gǔ', translation: 'барабан' },
+            { chars: ['鼠'], pinyin: 'shǔ', translation: 'мышь' },
+            { chars: ['鼻'], pinyin: 'bí', translation: 'нос' },
+            { chars: ['齐'], pinyin: 'qí', translation: 'ровный' },
+            { chars: ['齿'], pinyin: 'chǐ', translation: 'зуб' },
+            { chars: ['龙'], pinyin: 'lóng', translation: 'дракон' },
+            { chars: ['龟'], pinyin: 'guī', translation: 'черепаха' },
+        ];
+
+        // Game state variables
+        let score = 0;
+        let correctPinyinSelected = false;
+        let correctTranslationSelected = false;
+        let currentRadical = null;
+
+        const startScreen = document.getElementById('start-screen');
+        const gameContainer = document.getElementById('game-container');
+        const endScreen = document.getElementById('end-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const nextButton = document.getElementById('next-button');
+
+        const scoreElement = document.getElementById('score');
+        const statusMessage = document.getElementById('status-message');
+        const characterDisplay = document.getElementById('character-display');
+        const pinyinOptions = document.getElementById('pinyin-options');
+        const translationOptions = document.getElementById('translation-options');
+        const finalScoreElement = document.getElementById('final-score');
+
+        // Event listeners
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+        nextButton.addEventListener('click', () => {
+            if (correctPinyinSelected && correctTranslationSelected) {
+                nextQuestion();
+            }
+        });
+
+        // Start the game
+        function startGame() {
+            score = 0;
+            scoreElement.textContent = `Счет: ${score}`;
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameContainer.classList.remove('hidden');
+            nextQuestion();
+        }
+
+        // Display a new question
+        function nextQuestion() {
+            // Check for game end condition
+            if (score >= radicals.length) { 
+                endGame();
+                return;
+            }
+
+            // Reset state
+            correctPinyinSelected = false;
+            correctTranslationSelected = false;
+            nextButton.classList.add('hidden');
+            statusMessage.textContent = '';
+            
+            // Randomly select a radical
+            const radicalIndex = Math.floor(Math.random() * radicals.length);
+            currentRadical = radicals[radicalIndex];
+            
+            // Display all characters from the selected radical's array
+            characterDisplay.textContent = currentRadical.chars.join(' ');
+            
+            // Generate options
+            generateOptions(pinyinOptions, currentRadical.pinyin, 'pinyin');
+            generateOptions(translationOptions, currentRadical.translation, 'translation');
+        }
+
+        // Generate multiple-choice options for a given type (pinyin or translation)
+        function generateOptions(container, correctValue, type) {
+            container.innerHTML = '';
+            const allValues = radicals.map(r => r[type]);
+            let options = [correctValue];
+
+            // Add three random incorrect options
+            while (options.length < 4) {
+                const randomValue = allValues[Math.floor(Math.random() * allValues.length)];
+                if (!options.includes(randomValue)) {
+                    options.push(randomValue);
+                }
+            }
+            
+            // Shuffle the options
+            options = options.sort(() => Math.random() - 0.5);
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-button', 'bg-gray-200', 'text-gray-800', 'font-semibold', 'py-3', 'px-6', 'rounded-xl', 'w-full', 'text-lg', 'focus:outline-none');
+                
+                button.addEventListener('click', () => {
+                    handleSelection(button, option, correctValue, type);
+                });
+                container.appendChild(button);
+            });
+        }
+
+        // Handle user's selection
+        function handleSelection(button, selectedValue, correctValue, type) {
+            const buttons = button.parentElement.querySelectorAll('button');
+            
+            // Disable all buttons in this section
+            buttons.forEach(btn => {
+                btn.classList.add('disabled');
+            });
+
+            if (selectedValue === correctValue) {
+                button.classList.remove('bg-gray-200');
+                button.classList.add('correct');
+                if (type === 'pinyin') {
+                    correctPinyinSelected = true;
+                } else {
+                    correctTranslationSelected = true;
+                }
+            } else {
+                button.classList.remove('bg-gray-200');
+                button.classList.add('incorrect');
+                // Highlight the correct answer
+                const correctButton = Array.from(buttons).find(btn => btn.textContent === correctValue);
+                if (correctButton) {
+                    correctButton.classList.remove('bg-gray-200');
+                    correctButton.classList.add('correct');
+                }
+            }
+
+            // Check if both pinyin and translation are selected and correct
+            if (correctPinyinSelected && correctTranslationSelected) {
+                score++;
+                scoreElement.textContent = `Счет: ${score}`;
+                statusMessage.textContent = 'Правильно!';
+                statusMessage.classList.remove('text-red-500');
+                statusMessage.classList.add('text-green-500');
+                nextButton.classList.remove('hidden');
+            } else if (
+                (type === 'pinyin' && selectedValue !== correctValue) || 
+                (type === 'translation' && selectedValue !== correctValue)
+            ) {
+                 statusMessage.textContent = 'Неправильно. Попробуйте еще раз.';
+                 statusMessage.classList.remove('text-green-500');
+                 statusMessage.classList.add('text-red-500');
+            }
+        }
+
+        // End the game
+        function endGame() {
+            finalScoreElement.textContent = `Ваш итоговый счет: ${score}`;
+            gameContainer.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
